@@ -328,7 +328,7 @@ function renderSyllabusPlan(){
     <strong></strong><progress aria-label="Fiches maîtrisées"></progress>
     <input type="search" aria-label="Rechercher dans les fiches" placeholder="Rechercher un mot, une règle, un numéro…">
     <select aria-label="Thème"><option value="">Tous les thèmes</option></select>
-    <select aria-label="État de révision"><option value="">Toutes les fiches</option><option value="review">À revoir</option><option value="new">Non étudiées</option><option value="done">Maîtrisées</option></select>
+    <select aria-label="État de révision"><option value="">Toutes les fiches</option><option value="warning">Avec point à vérifier</option><option value="review">À revoir</option><option value="new">Non étudiées</option><option value="done">Maîtrisées</option></select>
     <button>Effacer les filtres</button></div><p role="status"></p><div class="study-results"></div>`;
   const q=root.querySelector("input"),[theme,filter]=root.querySelectorAll("select"),results=root.lastElementChild;
   const done=syllabusPages.filter(p=>studyStatus(p.module)==="done").length;
@@ -352,7 +352,7 @@ function renderSyllabusPlan(){
         d.ontoggle=()=>{if(d.isConnected&&!term&&!study.filter) d.open?study.open.add(key):study.open.delete(key);};
         for(const m of c.modules){
           const state=studyStatus(m);
-          if(study.filter && study.filter!==(state||"new")) continue;
+          if(study.filter==="warning" ? !m.sections.some(s=>s.items.some(x=>x.type==="attention")) : study.filter && study.filter!==(state||"new")) continue;
           const i=syllabusPages.findIndex(p=>p.module===m);
           const p=syllabusPages[i];
           if(!p.lines) p.lines=[m.id+" "+m.title,c.title,t.title,...m.intro,...m.sections.flatMap(s=>[s.title,...s.items.map(x=>x.text||x)])].map(x=>[x,studyText(x)]);
@@ -414,6 +414,12 @@ function appendSyllabusItems(parent,items) {
     }
     var li = document.createElement("li");
     li.textContent = typeof item === "string" ? item : item.text;
+    if(item.type==="attention"){
+      li.className="study-warning";
+      const label=document.createElement("strong");
+      label.textContent="À vérifier avec le formateur";
+      li.prepend(label);
+    }
     stack[level].appendChild(li);
   });
 }
