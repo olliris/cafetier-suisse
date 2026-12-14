@@ -535,3 +535,23 @@ button:disabled {
 @media(max-width:600px){#syllabusContent .syllabus-navigation button{font-size:14px;padding:10px 4px;flex:auto}#syllabusContent h2{font-size:1.25rem}.syllabus-reader ul,.syllabus-reader ol{padding-left:18px}}
 .syllabus-reader li.study-warning{background:#fff4d8;color:#593c08;border-radius:8px;padding:12px;list-style:none;margin-left:-12px}
 .study-warning>strong{display:block;color:#804600}
+
+.accounting {line-height:1.65;color:#19354b;font-size:1.05rem;min-width:0}
+.accounting [hidden]{display:none!important}
+.lesson-tabs{display:flex;gap:5px;margin:18px 0 24px}
+#syllabusContent .lesson-tabs button{flex:1;padding:10px 3px;font-size:.95rem;font-weight:bold}
+.accounting small,.accounting h3,.accounting a{color:#08685f}
+.accounting section,.accounting form,.accounting aside{margin:20px 0;padding:16px;border:1px solid #d6e2eb;border-radius:12px}
+.accounting h3,.accounting h2{margin-top:0;line-height:1.35}
+.accounting section>div{overflow-x:auto}
+.accounting table{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+.accounting th,.accounting td{padding:9px;text-align:left;border-bottom:1px solid #d6e2eb;white-space:nowrap}
+.accounting th{background:#183c54;color:white}
+.accounting tr:nth-child(odd){background:#f1f6fa}
+.t-account{text-align:center;margin:15px 0 0;border-bottom:3px solid #183c54}
+.t-account+div tr>*:first-child{border-right:2px solid #183c54;width:50%}
+.lesson-rule,.accounting aside{padding:14px;background:#e8f7f1;border-radius:8px}
+.accounting label,.accounting a,.accounting input{display:block;margin:10px 0}
+.accounting input{width:100%;box-sizing:border-box;font:inherit;border:1px solid #91aabd;padding:10px;border-radius:8px}
+.accounting form [role=status]{font-weight:bold}
+@media(max-width:550px){.accounting section,.accounting form{padding:10px}#syllabusContent .lesson-tabs button{font-size:.84rem}}

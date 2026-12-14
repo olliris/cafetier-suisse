@@ -355,7 +355,7 @@ function renderSyllabusPlan(){
           if(study.filter==="warning" ? !m.sections.some(s=>s.items.some(x=>x.type==="attention")) : study.filter && study.filter!==(state||"new")) continue;
           const i=syllabusPages.findIndex(p=>p.module===m);
           const p=syllabusPages[i];
-          if(!p.lines) p.lines=[m.id+" "+m.title,c.title,t.title,...m.intro,...m.sections.flatMap(s=>[s.title,...s.items.map(x=>x.text||x)])].map(x=>[x,studyText(x)]);
+          if(!p.lines) p.lines=[m.id+" "+m.title,c.title,t.title,...accountingLines(m.id),...m.intro,...m.sections.flatMap(s=>[s.title,...s.items.map(x=>x.text||x)])].map(x=>[x,studyText(x)]);
           const match=term && p.lines.find(x=>x[1].includes(term));
           if(term&&!match) continue;
           const b=syllabusButton((state==="done"?"✓ Maîtrisée · ":state?"À revoir · ":"")+m.id+" — "+m.title,()=>{study.open.add(key);openSyllabusPage(i);},"syllabus-entry");
@@ -472,7 +472,7 @@ function openSyllabusPage(index) {
     const first=article.querySelector("mark");
     if(first) controls.append(syllabusButton("Voir le résultat ↓",()=>first.scrollIntoView({block:"center"})));
   }
-  container.appendChild(article);
+  container.appendChild(accountingLessons[page.module.id] ? accountingView(page.module.id,article,controls) : article);
   container.appendChild(syllabusNavigation());
   window.scrollTo(0,0);
 }
@@ -1382,4 +1382,209 @@ function flipCard() {
     back.classList.add("hidden");
     front.classList.remove("hidden");
   }
+}
+
+const accountingLessons = {
+  "15.1": [
+    "D’où vient l’argent du restaurant ?",
+    "À Genève, Léa ouvre le Café des Ormes. Elle apporte 60 000 CHF et emprunte 20 000 CHF. Sa banque affiche 80 000 CHF. A-t-elle déjà gagné de l’argent ? Aucun client n’a encore payé de repas. Les 80 000 CHF sont des financements.\n#Lire un bilan dans les deux sens\nL’actif montre ce que l’entreprise possède ou peut réclamer. Le passif indique qui finance ces ressources. Une dette devra être remboursée. Les fonds propres représentent ce qui resterait aux propriétaires après déduction des dettes, aux valeurs comptables.\nLéa paie un four 20 000 et constitue un stock de départ de 5 000. On isole la TVA jusqu’au module 16. Les montants des quatre premières leçons sont hors taxe.\n|Actif|CHF|Passif|CHF\n|Banque|55 000|Emprunt|20 000\n|Stock|5 000|Apport|60 000\n|Four|20 000|—|—\n|Total|80 000|Total|80 000\n!Actif − dettes = fonds propres. Ici, 80 000 − 20 000 = 60 000 CHF.\n#Pourquoi garder des liquidités ?\nLa banque et les stocks font partie de l’actif circulant. Le four sert plusieurs années, c’est une immobilisation. Léa peut payer son fournisseur avec son solde bancaire. Elle devrait vendre le four pour transformer sa valeur en argent, au risque de devoir arrêter la cuisine.\n#Décider avant de s’endetter\nLa banque regarde la capacité de remboursement, le fournisseur le délai de paiement et Léa la marge par repas. Pour comparer deux offres, sépare le coût du crédit de son remboursement. Sur une échéance de 1 100 dont 100 d’intérêts, la dette baisse de 1 000 et la charge financière vaut 100. Cet exemple est indépendant du bilan ci-dessus.",
+    [
+      [
+        "Après l’achat du four et du stock, combien reste-t-il en banque, hors TVA ?",
+        55000,
+        "Additionne les financements puis retire les deux paiements. 60 000 + 20 000 − 20 000 − 5 000 = 55 000."
+      ],
+      [
+        "Un autre café possède 93 000 d’actifs et doit 28 000. Quels sont ses fonds propres ?",
+        65000,
+        "93 000 − 28 000 = 65 000. Les dettes appartiennent aux créanciers."
+      ],
+      [
+        "Sur une échéance de 2 300 dont 180 d’intérêts, de combien baisse la dette ?",
+        2120,
+        "2 300 − 180 = 2 120 de capital remboursé. Les 180 diminuent le résultat."
+      ]
+    ]
+  ],
+  "15.2": [
+    "Passer une écriture sans deviner le sens",
+    "Le journal raconte les opérations dans l’ordre des dates. Le grand livre les regroupe par compte. Le bilan décrit une date, le compte de résultat une période. Une facture et son règlement sont deux événements distincts.\n#1 · Choisir les comptes\nPars de la pièce justificative. Qu’est-ce qui entre ou sort ? Quelle dette apparaît ou disparaît ? Classe chaque compte puis repère le sens de sa variation.\n|Famille|Débit · gauche|Crédit · droite\n|Actif · banque|Augmente|Diminue\n|Dettes et fonds propres|Diminuent|Augmentent\n|Charge · loyer|Augmente|Diminue\n|Produit · ventes|Diminue|Augmente\n!Débit et crédit indiquent les côtés du compte. Le total débité doit égaler le total crédité pour chaque écriture.\n#2 · Journal d’ouverture du Café des Ormes\n|Opération|Débit|Crédit|CHF\n|Apport|Banque|Capital|60 000\n|Prêt reçu|Banque|Emprunt|20 000\n|Four payé|Matériel|Banque|20 000\n|Stock initial|Stock|Banque|5 000\n#3 · Reporter dans les comptes en T\n@Banque\n|Débit|Crédit\n|Apport 60 000|Four 20 000\n|Prêt 20 000|Stock 5 000\nLe débit dépasse le crédit de 55 000. C’est le solde débiteur de la banque. Retrouve-le dans le bilan du module 15.1.\n@Matériel\n|Débit|Crédit\n|Four 20 000|—\n#4 · Distinguer une charge de son paiement\nExemple indépendant. Le 8 mai, la blanchisserie facture 600 à payer plus tard. Le service a déjà été rendu. Le 30 mai, Léa paie la facture.\n|Date|Débit|Crédit|CHF\n|8 mai|Blanchisserie|Fournisseurs|600\n|30 mai|Fournisseurs|Banque|600\nLa dette augmente au crédit puis disparaît au débit. Enregistrer une deuxième charge le 30 mai réduirait le bénéfice de 600 à tort.\n#5 · Lire le résultat\nUne vente à crédit augmente les créances clients et les produits. L’encaissement déplace ensuite la créance vers la banque. Pour mesurer la performance, retire les charges des produits de la période. Le module 16.2 reconstitue le résultat annuel du café.",
+    [
+      [
+        "Une facture de linge de 600 a déjà été enregistrée. Quelle charge supplémentaire lors du paiement ?",
+        0,
+        "Débit Fournisseurs, crédit Banque. La charge a été constatée à réception de la facture."
+      ],
+      [
+        "Banque au débit 12 000. Le café règle 3 400 puis encaisse 900. Nouveau solde ?",
+        9500,
+        "12 000 − 3 400 + 900 = 9 500. Un actif augmente au débit."
+      ],
+      [
+        "Ventes 18 000 dont 2 000 encore à encaisser, charges 13 500. Quel bénéfice en comptabilité d’engagement ?",
+        4500,
+        "18 000 − 13 500 = 4 500. Les 2 000 restent au bilan dans les créances."
+      ]
+    ]
+  ],
+  "15.3": [
+    "Des achats à la marge brute",
+    "Léa achète des denrées pour 35 000 pendant l’année. Une partie reste en réserve au 31 décembre. Pour savoir ce que les ventes ont réellement consommé, il faut compter ce qui reste et tenir compte du stock disponible au début.\n#Inventorier la réserve\nCompte les unités, vérifie les conditionnements et valorise chaque ligne. Dans cet exemple simplifié, les produits sont utilisables et valorisés au coût d’acquisition. Un carton de 12 bouteilles à 3 CHF l’unité vaut 36 CHF. Ne prends pas le prix de la carte.\n|Inventaire au 31 décembre|Calcul|CHF\n|Épicerie|100 × 15|1 500\n|Boissons|400 × 5|2 000\n|Produits frais|50 × 10|500\n|Stock final|Somme|4 000\n!Consommation = stock initial + achats nets − stock final. Ici, 5 000 + 35 000 − 4 000 = 36 000 CHF.\n#Corriger les achats à la clôture\nAvec un inventaire intermittent, les achats de l’année ont été comptés en charges. Le café termine avec 1 000 de moins en réserve. Il faut donc ajouter 1 000 de consommation et diminuer l’actif Stock.\n|Situation|Débit|Crédit\n|Baisse de 1 000|Variation de stock|Stock\n|Hausse de 1 000|Stock|Variation de stock\nLa seconde ligne montre le cas inverse. Elle réduit le coût consommé. N’enregistre qu’une seule des deux lignes selon l’inventaire réel.\n#Que reste-t-il pour couvrir les autres charges ?\nSur 120 000 de ventes nettes, la marge brute est de 84 000. Le coût des marchandises représente 36 000 ÷ 120 000 = 30 % des ventes. La marge brute représente donc 70 %. Il reste encore le personnel, le loyer et l’usure du matériel à financer.\nUn écart entre consommation réelle et recettes théoriques peut venir de pertes, de portions différentes ou d’une erreur de comptage. Vérifie les unités avant de conclure.",
+    [
+      [
+        "Stock initial 8 000, achats nets 31 000, stock final 9 500. Coût consommé ?",
+        29500,
+        "8 000 + 31 000 − 9 500 = 29 500. La hausse de stock réduit la consommation."
+      ],
+      [
+        "Pour 85 000 de ventes et 25 500 consommés, quelle marge brute en CHF ?",
+        59500,
+        "85 000 − 25 500 = 59 500. Il reste à déduire les autres charges."
+      ],
+      [
+        "Le stock final est surévalué de 700. De combien le bénéfice est-il surestimé ?",
+        700,
+        "Soustraire 700 de trop réduit artificiellement la charge de 700. Le bénéfice augmente du même montant."
+      ]
+    ]
+  ],
+  "15.4": [
+    "Combien coûte une année d’utilisation du four ?",
+    "Le four de 20 000 CHF est payé dès l’ouverture. Il servira pendant cinq exercices complets. Léa estime sa valeur résiduelle à zéro. L’achat échange un actif bancaire contre du matériel. L’amortissement répartit ensuite le coût sur les années d’utilisation.\n#Deux modèles sur cinq ans\nEn linéaire, divise la valeur à amortir par la durée. En dégressif, applique un taux à la valeur restante au début de chaque année. Pour comparer, on prend ici 40 % et on solde le reliquat la dernière année. Ce taux est une hypothèse pédagogique, sans portée fiscale.\n|Année|Charge linéaire|Solde linéaire|Charge dégressive|Solde dégressif\n|1|4 000|16 000|8 000|12 000\n|2|4 000|12 000|4 800|7 200\n|3|4 000|8 000|2 880|4 320\n|4|4 000|4 000|1 728|2 592\n|5|4 000|0|2 592|0\nPour la deuxième année dégressive, pars de 12 000 et multiplie par 40 %. La charge vaut 4 800. La valeur de clôture vaut 12 000 − 4 800 = 7 200. La dernière ligne est un ajustement explicite pour atteindre zéro.\n#Écriture retenue au café\nLéa retient le linéaire et la méthode directe. Au 31 décembre, elle débite Amortissements de 4 000 et crédite Matériel de 4 000. Le four figure au bilan pour 16 000. Le résultat baisse de 4 000 sans nouveau paiement bancaire.\n!Valeur comptable nette = coût initial − amortissements cumulés, en l’absence d’autres corrections.\n#Repérer une erreur\nAprès trois ans, la valeur attendue est 8 000. Si le grand livre montre 12 000, il manque 4 000 d’amortissements cumulés. Vérifie les dates de mise en service et les écritures antérieures avant de corriger.",
+    [
+      [
+        "Machine de 26 000, revente estimée à 2 000, durée de six ans. Charge linéaire annuelle ?",
+        4000,
+        "(26 000 − 2 000) ÷ 6 = 4 000. Seule la base amortissable est répartie."
+      ],
+      [
+        "Un véhicule coûte 30 000. Taux dégressif de 25 %. Quelle charge en deuxième année ?",
+        5625,
+        "Il reste 22 500 après la première année. 22 500 × 25 % = 5 625."
+      ],
+      [
+        "Combien sort de la banque lors de la seule écriture annuelle d’amortissement ?",
+        0,
+        "L’écriture concerne la charge et la valeur du matériel. Le paiement a eu lieu à l’achat."
+      ]
+    ]
+  ],
+  "16.1": [
+    "Retrouver la TVA dans un ticket de caisse",
+    "Le Café des Ormes est assujetti et applique la méthode effective. Tous les montants sont en francs suisses. Le client règle le prix TTC. Pour mesurer les ventes du restaurant, il faut séparer la part qui revient à l’entreprise de la TVA facturée.\n#Choisir le taux avant de calculer\n|Situation en Suisse|Taux\n|Repas servi à table|8,1 %\n|Plat à emporter admissible, vente distincte et justifiée|2,6 %\n|Vin, même à emporter|8,1 %\n|Hébergement avec petit-déjeuner inclus|3,8 %\nPour les ventes mixtes, distingue les canaux dès la caisse et conserve les justificatifs. Dans le cas du café, les plats à emporter sont vendus sans service de restauration et les mesures d’organisation nécessaires sont supposées remplies.\n#Passer du prix net au ticket\nUn repas à 50 HT donne 50 × 0,081 = 4,05 de taxe. Le client paie 54,05. À l’inverse, le ticket contient déjà la taxe. Pour retrouver les 50, divise 54,05 par 1,081.\n!TTC = HT × (1 + taux). HT = TTC ÷ (1 + taux). TVA = TTC − HT. Dans ces formules, 8,1 % s’écrit 0,081.\n#Ventiler une journée de ventes\n|Canal|TTC|Diviseur|HT|TVA\n|Salle|1 081|1,081|1 000|81\n|À emporter|205,20|1,026|200|5,20\n|Total|1 286,20|—|1 200|86,20\nAppliquer 8,1 % aux 1 081 TTC donnerait 87,56 au lieu de 81. Le pourcentage s’applique au prix net. Pour extraire directement la taxe, multiplie le TTC par 8,1 ÷ 108,1.\n#Passer de la caisse aux comptes\nPour les ventes en salle, débite Caisse de 1 081. Crédite Ventes de 1 000 et TVA due de 81. Vérifie l’égalité des deux côtés. Le module suivant illustre le traitement du côté des achats.",
+    [
+      [
+        "Un repas en salle coûte 162,15 TTC à 8,1 %. Quel est le montant HT ?",
+        150,
+        "162,15 ÷ 1,081 = 150. La taxe est de 12,15."
+      ],
+      [
+        "Une commande à emporter admissible coûte 513 TTC à 2,6 %. Quelle TVA est incluse ?",
+        13,
+        "513 ÷ 1,026 = 500 HT. La différence vaut 13."
+      ],
+      [
+        "Salle 200 HT et plats à emporter admissibles 100 HT. Quelle taxe totale ?",
+        18.8,
+        "200 × 0,081 + 100 × 0,026 = 16,20 + 2,60 = 18,80."
+      ]
+    ]
+  ],
+  "16.2": [
+    "Du décompte TVA au bilan de clôture",
+    "Le café établit des décomptes trimestriels selon la méthode effective. Les achats retenus sont affectés entièrement à des opérations ouvrant droit à déduction, avec justificatifs. Les autres charges de ce cas simplifié ne génèrent aucun impôt préalable déductible.\n#1 · Lire une facture fournisseur\nSur une facture de denrées à 1 026 TTC, débite Achats de 1 000 et Impôt préalable de 26. Crédite Fournisseurs de 1 026. Au paiement, débite Fournisseurs et crédite Banque pour 1 026. La déduction a déjà été enregistrée.\n#2 · Calculer le premier trimestre\nLe quart des ventes annuelles est réalisé chaque trimestre. Le premier comprend le four, le stock de départ et 8 750 d’achats courants. Le stock est acheté au lancement, avant le début du service.\n|Poste|HT|TVA\n|Salle à 8,1 %|25 000|2 025\n|À emporter à 2,6 %|5 000|130\n|Four à 8,1 %|20 000|1 620\n|Denrées à 2,6 %|13 750|357,50\n!TVA à verser = TVA sur les ventes − impôt préalable déductible. Premier trimestre, 2 155 − 1 977,50 = 177,50.\nDébite TVA due de 2 155 et crédite Décompte TVA du même montant. Débite ensuite Décompte TVA de 1 977,50 et crédite les comptes d’impôt préalable correspondants. Il reste une dette de 177,50. Au règlement, débite Décompte TVA et crédite Banque.\nSi le solde est négatif, le calcul donne une créance en faveur du café. Avec la méthode des taux de la dette fiscale nette, le calcul change. On applique le taux accordé par l’AFC au chiffre d’affaires TTC concerné, sans déduire une seconde fois les taxes sur les achats.\n#3 · Rapprocher les quatre trimestres\nChaque trimestre suivant, le café déduit 8 750 × 2,6 % = 227,50. Il doit donc 1 927,50 par trimestre. Total annuel, 177,50 + 3 × 1 927,50 = 5 960. Contrôle annuel indépendant, 8 620 de taxe sur les ventes moins 1 620 sur le four et 1 040 sur les denrées.\n#4 · Établir le compte de résultat annuel\n|Poste|CHF\n|Ventes HT en salle et à emporter|120 000\n|Marchandises consommées|−36 000\n|Marge brute|84 000\n|Personnel|−50 000\n|Loyer|−18 000\n|Amortissement du four|−4 000\n|Intérêts|−2 000\n|Bénéfice avant impôts|10 000\n#5 · Vérifier le bilan au 31 décembre\nLes clients et fournisseurs ont tout réglé, les trois premiers décomptes sont payés. Le quatrième reste dû. Aucun remboursement du prêt, retrait, dividende ou impôt direct n’est intégré.\n|Actif|CHF|Passif|CHF\n|Banque|71 927,50|Emprunt|20 000\n|Stock|4 000|TVA à payer|1 927,50\n|Four net|16 000|Capital|60 000\n|—|—|Bénéfice|10 000\n|Total|91 927,50|Total|91 927,50\nRetrouve la banque en partant de 80 000 de financement. Ajoute 128 620 de ventes TTC. Retire 21 620 pour le four, 41 040 pour toutes les denrées, 70 000 de personnel, loyer et intérêts, puis 4 032,50 de TVA déjà versée. Le solde est bien de 71 927,50. Après le dernier paiement de TVA, il restera 70 000 si rien d’autre ne bouge.",
+    [
+      [
+        "Un trimestre affiche 3 240 de TVA sur ventes et 1 815 déductibles. Montant à verser ?",
+        1425,
+        "3 240 − 1 815 = 1 425. Seul le solde est à payer."
+      ],
+      [
+        "TVA sur ventes 950, impôt préalable 1 240. Quel est le solde signé, négatif pour une créance ?",
+        -290,
+        "950 − 1 240 = −290. L’entreprise détient une créance de 290."
+      ],
+      [
+        "Cas final. Si le loyer annuel augmente de 3 000, toutes choses égales, quel bénéfice avant impôts reste-t-il ?",
+        7000,
+        "120 000 − 36 000 − 50 000 − 21 000 − 4 000 − 2 000 = 7 000. La TVA à payer reste inchangée dans nos hypothèses."
+      ]
+    ]
+  ]
+};
+function accountingView(id,article,controls){
+ const [title,body,tasks]=accountingLessons[id];
+ const root=document.createElement("div");
+ root.className="accounting";
+ function el(parent,tag,value){
+   const node=document.createElement(tag);
+   if(value!=null) node.textContent=value;
+   parent.append(node);return node;
+ }
+ const tabs=el(root,"div");tabs.className="lesson-tabs";
+ const course=el(root,"div"), practice=el(root,"div");
+ root.append(article);
+ const panels=[course,article,practice];
+ function select(i){
+   panels.forEach((p,j)=>{p.hidden=i!==j;tabs.children[j].setAttribute("aria-pressed",i===j)});
+ }
+ ["Cours détaillé","Fiche de révision","Exercices corrigés"].forEach((name,i)=>tabs.append(syllabusButton(name,()=>select(i))));
+ el(course,"small","COMPLÉMENT PÉDAGOGIQUE · CAS FICTIF · CHF");
+ el(course,"h2",title);
+ let table,section=course;
+ for(const line of body.split("\n")){
+   const val=line.slice(1);
+   if(line.startsWith("|")){
+     const first=!table;
+     if(first) table=el(el(section,"div"),"table");
+     const row=el(table,"tr");
+     val.split("|").forEach(v=>el(row,first?"th":"td",v));
+     continue;
+   }
+   table=null;
+   if(line.startsWith("#")){section=el(course,"section");el(section,"h3",val)}
+   else if(line.startsWith("@")){el(section,"h4",val).className="t-account"}
+   else if(line.startsWith("!"))el(section,"p",val).className="lesson-rule";
+   else el(section,"p",line);
+ }
+ const refs=el(course,"aside");
+ el(refs,"strong","Références suisses · exemples et calculs originaux");
+ const links=id.startsWith("15")?[
+ ["CO · art. 957 à 960c","https://www.fedlex.admin.ch/eli/cc/27/317_321_377/fr#art_957"],
+ ["Portail PME · comptabilité","https://www.kmu.admin.ch/fr/acquerir-des-connaissances-en-comptabilite"]]:[
+ ["LTVA · art. 25, 28, 36 et 37","https://www.fedlex.admin.ch/eli/cc/2009/615/fr#art_25"],
+ ["AFC · taux de TVA","https://www.estv.admin.ch/fr/taux-de-la-tva-suisse"],
+ ["AFC · dette fiscale nette","https://www.estv.admin.ch/fr/tva-taux-de-la-dette-fiscale-nette-et-taux-forfaitaires"]];
+ for(const [name,url] of links){let a=el(refs,"a",name);a.href=url;a.target="_blank";a.rel="noopener"}
+ const score=el(practice,"strong"),solved=new Set();
+ function refresh(){score.textContent=solved.size+" / "+tasks.length+" réponses justes · séance en cours"}
+ refresh();
+ tasks.forEach(([question,answer,solution],i)=>{
+   const form=el(practice,"form");
+   el(form,"strong","Exercice "+(i+1));
+   const label=el(form,"label",question);
+   const input=el(label,"input");input.placeholder="Montant en CHF";input.inputMode=answer<0?"text":"decimal";
+   el(form,"button","Vérifier").type="submit";
+   const message=el(form,"p");message.setAttribute("role","status");
+   const details=el(form,"details");el(details,"summary","Afficher le corrigé");el(details,"p",solution);
+   input.oninput=()=>{message.textContent="";solved.delete(i);refresh()};
+   form.onsubmit=e=>{
+     e.preventDefault();
+     const value=input.value.trim().replace(/−/g,"-").replace(/(\d)[\s'’](?=\d{3}(?:[\s'’.,]|$))/g,"$1").replace(",",".");
+     if(!/^-?\d+(?:\.\d{1,2})?$/.test(value)){message.textContent="Entre un montant, par exemple 1250,50.";return}
+     if(Number(value)===answer){solved.add(i);message.textContent="Correct. Consulte le corrigé pour vérifier ta méthode."}
+     else message.textContent="À recalculer. Vérifie les montants et le signe, ou ouvre le corrigé.";
+     refresh();
+   };
+ });
+ const term=studyText(study.q.trim());
+ const target=term&&article.querySelector("mark")?1:term&&studyText(body+" "+title).includes(term)?0:term&&tasks.some(t=>studyText(t[0]).includes(term))?2:study.filter==="warning"?1:0;
+ select(target);
+ const jump=controls.querySelector("button:nth-child(3)");
+ if(jump)jump.onclick=()=>{select(1);article.querySelector("mark").scrollIntoView({block:"center"})};
+ return root;
+}
+function accountingLines(id){
+ const lesson=accountingLessons[id];
+ return lesson?[lesson[0],...lesson[1].split("\n").map(line=>line.replace(/[|#@!]/g," ").trim()),...lesson[2].map(t=>t[0])]:[];
 }
