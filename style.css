@@ -516,3 +516,20 @@ button:disabled {
 .syllabus-reader li { margin: 8px 0; white-space: pre-line; }
 .syllabus-reader ul, .syllabus-reader ol { padding-left: 24px; }
 @media (max-width: 600px) { .syllabus-reader section { padding: 12px; } .syllabus-navigation button { padding: 10px 7px; margin: 2px; } }
+
+#syllabusPage {color:#18334a;overflow-wrap:anywhere}
+.study-tools{display:flex;flex-wrap:wrap;gap:10px;background:#eff5fa;padding:16px;border-radius:14px}
+.study-tools>*{min-width:0;max-width:100%;box-sizing:border-box}
+.study-tools strong,.study-tools progress,.study-tools input{width:100%}
+.study-tools progress{accent-color:#08776b;height:12px}
+.study-tools select{flex:1 1 200px}
+.study-tools input,.study-tools select,#syllabusContent button{font:inherit;padding:11px;border:1px solid #bfcedb;border-radius:8px;background:white;color:#17496d;margin:0;line-height:1.45}
+#syllabusContent .study-resume,#syllabusContent button[aria-pressed=true]{background:#08685f;color:white}
+#syllabusContent .syllabus-entry{margin-top:9px;background:#f2f7fb}
+#syllabusContent button:hover{border-color:#08776b;box-shadow:0 1px 4px #16345026}
+.study-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:15px}
+.study-results small{display:block;color:#405666;margin-top:6px}
+.syllabus-reader .study-quiz{background:#edf9f5;border-color:#08776b}
+.syllabus-reader li::marker{color:#176997;font-weight:bold}
+#syllabusContent button:disabled{opacity:.5}
+@media(max-width:600px){#syllabusContent .syllabus-navigation button{font-size:14px;padding:10px 4px;flex:auto}#syllabusContent h2{font-size:1.25rem}.syllabus-reader ul,.syllabus-reader ol{padding-left:18px}}

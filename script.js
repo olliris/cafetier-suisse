@@ -278,7 +278,7 @@ function getSyllabusWithQuestions() {
 }
 
 // ── Syllabus : la théorie, classée selon le même plan que le QCM ──
-// Le contenu vient de syllabus.json : [{ "chapter": "4.1", "title": "...", "content": "..." }]
+// syllabus.json : thèmes, chapitres, modules et sections.
 let syllabusChapters = null;
 let syllabusPages = [];
 let syllabusPosition = 0;
@@ -297,7 +297,7 @@ function showSyllabus() {
   if (syllabusChapters) { renderSyllabusPlan(); return; }
   var container = document.getElementById("syllabusContent");
   container.textContent = "Chargement des fiches…";
-  fetch("syllabus.json", {cache:"no-cache"})
+  fetch("syllabus.json?v=20261214", {cache:"no-cache"})
     .then(function(response) {
       if (!response.ok) throw new Error("Chargement impossible");
       return response.json();
@@ -319,36 +319,71 @@ function showSyllabus() {
       container.appendChild(syllabusButton("Réessayer",showSyllabus));
     });
 }
-function renderSyllabusPlan() {
-  window.scrollTo(0,0);
-  var container = document.getElementById("syllabusContent");
-  container.innerHTML = "";
-  var note = document.createElement("p");
-  note.textContent = "Fiches de synthèse fournies — thèmes 1 à 3. Choisissez une fiche ou reprenez votre lecture.";
-  container.appendChild(note);
-  var saved = localStorage.getItem("syllabusLastPage");
-  var resume = syllabusPages.findIndex(function(p) {return p.module.id === saved;});
-  if (resume >= 0) container.appendChild(syllabusButton("Reprendre : " + saved, function() {openSyllabusPage(resume);}));
-  syllabusChapters.themes.forEach(function(theme) {
-    var heading = document.createElement("h3");
-    heading.textContent = "Thème " + theme.id + " — " + theme.title;
-    container.appendChild(heading);
-    theme.chapitres.forEach(function(chapter) {
-      var details = document.createElement("details"); details.open = true;
-      var summary = document.createElement("summary");
-      summary.textContent = chapter.title + " · " + chapter.modules.length + " fiches";
-      details.appendChild(summary);
-      chapter.modules.forEach(function(module) {
-        var index = syllabusPages.findIndex(function(p) {return p.module === module;});
-        details.appendChild(syllabusButton(module.id + " — " + module.title,function() {openSyllabusPage(index);},"syllabus-entry"));
-      });
-      container.appendChild(details);
-    });
-  });
-  var pending = document.createElement("p");
-  pending.textContent = "Thèmes 4 et 5 : fiches à venir.";
-  container.appendChild(pending);
+const study = {q:"",filter:"",theme:"",open:new Set()};
+function studyText(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();}
+function studyStatus(m){return localStorage.getItem("study:"+m.id)||"";}
+function renderSyllabusPlan(){
+  const root=document.getElementById("syllabusContent");
+  root.innerHTML=`<div class="study-tools">
+    <strong></strong><progress aria-label="Fiches maîtrisées"></progress>
+    <input type="search" aria-label="Rechercher dans les fiches" placeholder="Rechercher un mot, une règle, un numéro…">
+    <select aria-label="Thème"><option value="">Tous les thèmes</option></select>
+    <select aria-label="État de révision"><option value="">Toutes les fiches</option><option value="review">À revoir</option><option value="new">Non étudiées</option><option value="done">Maîtrisées</option></select>
+    <button>Effacer les filtres</button></div><p role="status"></p><div class="study-results"></div>`;
+  const q=root.querySelector("input"),[theme,filter]=root.querySelectorAll("select"),results=root.lastElementChild;
+  const done=syllabusPages.filter(p=>studyStatus(p.module)==="done").length;
+  root.querySelector("strong").textContent=done+" / "+syllabusPages.length+" fiches maîtrisées";
+  const bar=root.querySelector("progress"); bar.max=syllabusPages.length; bar.value=done;
+  for(const t of syllabusChapters.themes) theme.add(new Option("Thème "+t.id+" · "+t.title,t.id));
+  const last=syllabusPages.findIndex(p=>p.module.id===localStorage.getItem("syllabusLastPage"));
+  if(last>=0) root.querySelector(".study-tools").append(syllabusButton("Reprendre la fiche "+syllabusPages[last].module.id,()=>openSyllabusPage(last),"study-resume"));
+  function draw(){
+    results.replaceChildren();
+    const term=studyText(study.q.trim());
+    let count=0;
+    for(const t of syllabusChapters.themes){
+      if(study.theme && t.id!==study.theme) continue;
+      const group=document.createElement("div");
+      for(const c of t.chapitres){
+        const d=document.createElement("details"), summary=document.createElement("summary");
+        d.append(summary);
+        const key=t.id+"-"+c.id;
+        d.open=!!(term||study.filter||study.open.has(key));
+        d.ontoggle=()=>{if(d.isConnected&&!term&&!study.filter) d.open?study.open.add(key):study.open.delete(key);};
+        for(const m of c.modules){
+          const state=studyStatus(m);
+          if(study.filter && study.filter!==(state||"new")) continue;
+          const i=syllabusPages.findIndex(p=>p.module===m);
+          const p=syllabusPages[i];
+          if(!p.lines) p.lines=[m.id+" "+m.title,c.title,t.title,...m.intro,...m.sections.flatMap(s=>[s.title,...s.items.map(x=>x.text||x)])].map(x=>[x,studyText(x)]);
+          const match=term && p.lines.find(x=>x[1].includes(term));
+          if(term&&!match) continue;
+          const b=syllabusButton((state==="done"?"✓ Maîtrisée · ":state?"À revoir · ":"")+m.id+" — "+m.title,()=>{study.open.add(key);openSyllabusPage(i);},"syllabus-entry");
+          if(match && match!==p.lines[0]){
+            const small=document.createElement("small"), start=Math.max(0,match[1].indexOf(term)-50);
+            small.textContent=(start?"…":"")+match[0].slice(start,start+160)+(match[0].length>start+160?"…":"");
+            b.append(small);
+          }
+          d.append(b); count++;
+        }
+        if(d.childElementCount>1){
+          summary.textContent=c.title+" ("+(d.childElementCount-1)+")";
+          group.append(d);
+        }
+      }
+      if(group.childElementCount){
+        const h=document.createElement("h3");h.textContent="Thème "+t.id+" · "+t.title;
+        results.append(h,group);
+      }
+    }
+    results.previousElementSibling.textContent=count?count+" fiche"+(count>1?"s":""):"Aucune fiche trouvée. Essaie un autre mot ou efface les filtres.";
+  }
+  function sync(){q.value=study.q; theme.value=study.theme;filter.value=study.filter;draw();}
+  q.oninput=theme.onchange=filter.onchange=()=>{Object.assign(study,{q:q.value,theme:theme.value,filter:filter.value});draw();};
+  root.querySelector("button").onclick=()=>{Object.assign(study,{q:"",theme:"",filter:""});sync();};
+  sync(); window.scrollTo(0,0);
 }
+
 function syllabusNavigation() {
   var nav = document.createElement("nav");
   nav.className = "syllabus-navigation";
@@ -396,6 +431,18 @@ function openSyllabusPage(index) {
   var title = document.createElement("h2");
   title.textContent = page.module.id + " — " + page.module.title;
   container.appendChild(title);
+  const controls=document.createElement("div"); controls.className="study-actions";
+  function update(){
+    controls.replaceChildren();
+    for(const [key,label] of [["review","À revoir"],["done","Maîtrisée"]]){
+      const active=studyStatus(page.module)===key;
+      const btn=syllabusButton((active?"✓ ":"")+label,()=>{
+        localStorage.setItem("study:"+page.module.id,active?"":key);update();
+      });
+      btn.setAttribute("aria-pressed",active);controls.append(btn);
+    }
+  }
+  update();container.append(controls);
   var article = document.createElement("article"); article.className = "syllabus-reader";
   appendSyllabusItems(article,page.module.intro);
   page.module.sections.forEach(function(section) {
@@ -403,8 +450,22 @@ function openSyllabusPage(index) {
     var heading = document.createElement("h3"); heading.textContent = section.title;
     block.appendChild(heading);
     appendSyllabusItems(block,section.items);
+    if(/compléments.*quiz/i.test(section.title)) block.className="study-quiz";
     article.appendChild(block);
   });
+  const term=studyText(study.q.trim());
+  if(term){
+    const walker=document.createTreeWalker(article,NodeFilter.SHOW_TEXT), nodes=[];
+    while(walker.nextNode()) nodes.push(walker.currentNode);
+    for(const n of nodes){
+      const pos=studyText(n.data).indexOf(term);
+      if(pos<0) continue;
+      const hit=n.splitText(pos);hit.splitText(Math.min(term.length,hit.length));
+      const mark=document.createElement("mark");hit.replaceWith(mark);mark.append(hit);
+    }
+    const first=article.querySelector("mark");
+    if(first) controls.append(syllabusButton("Voir le résultat ↓",()=>first.scrollIntoView({block:"center"})));
+  }
   container.appendChild(article);
   container.appendChild(syllabusNavigation());
   window.scrollTo(0,0);
