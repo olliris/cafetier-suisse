@@ -9,6 +9,7 @@ fetch("quiz_themes_1_a_5_complet.json")
   .then(data => {
     // Normalise "correct" en tableau (accepte 2 ou [2] dans le JSON)
     quiz = data.map(q => ({ ...q, correct: Array.isArray(q.correct) ? q.correct : [q.correct] }));
+    renderHome();
   })
   .catch(error => {
     console.error("Error loading quiz questions:", error);
@@ -90,6 +91,21 @@ function pickExamQuestions(theme) {
   localStorage.setItem("previousExamTheme" + examThemeIndex, JSON.stringify(picked.map(function(q) { return q.question; })));
   return picked;
 }
+function showExamIntro() {
+  window.scrollTo(0,0);
+  hideAll();
+  setNav("exam");
+  var total = REAL_EXAM.reduce(function(a, t) { return a + t.minutes; }, 0);
+  var html = "<div class='kpis'><div class='kpi'><span>Thèmes</span><strong>" + REAL_EXAM.length + "</strong><small>enchaînés l'un après l'autre</small></div><div class='kpi'><span>Durée totale</span><strong>" + total + " min</strong><small>chronomètre par thème</small></div><div class='kpi'><span>Réussite</span><strong>4 / 6</strong><small>dans chaque thème</small></div></div>";
+  html += "<section class='panel'><h2>Déroulement</h2><div class='themelist'>";
+  REAL_EXAM.forEach(function(t, i) {
+    html += "<div class='themerow'><span>" + (i + 1) + "</span><div><b>" + t.title + "</b><small>" + t.count + " questions · " + t.minutes + " min · " + t.groups.map(function(g) { return g.label + " " + g.weight + " %"; }).join(" · ") + "</small></div></div>";
+  });
+  html += "</div><p class='muted'>Questions d'entraînement issues de ta banque, avec un nombre de questions non officiel. La correction apparaît à la fin de chaque thème.</p><div class='actions'><button class='primary' onclick='startExam()'>Commencer l'examen</button><button onclick='goBackToHome()'>Retour</button></div></section>";
+  document.getElementById("examIntroContent").innerHTML = html;
+  document.getElementById("examIntroPage").classList.remove("hidden");
+}
+
 function startExam() {
   if (!quiz.length) { alert("Les questions ne sont pas encore chargées."); return; }
   examThemeIndex = 0;
@@ -123,9 +139,11 @@ function startExamTheme() {
   var sources = document.createElement("p");
   sources.innerHTML = '<a href="https://www.ge.ch/document/7365/annexe/file/729513" target="_blank" rel="noopener">Directives PCTN</a> · <a href="https://www.ge.ch/document/7347/telecharger" target="_blank" rel="noopener">Pondérations PCTN</a>';
   notice.appendChild(sources);
+  var oldTimer = document.getElementById("examCountdown"); if (oldTimer) oldTimer.remove();
   var timer = document.createElement("p"); timer.id = "examCountdown"; timer.setAttribute("role","timer");
-  notice.appendChild(timer);
   document.getElementById("questions").prepend(notice);
+  // Hors du bloc d'en-tête pour rester visible en haut de l'écran pendant tout le thème.
+  document.getElementById("game").insertBefore(timer, document.getElementById("questions"));
   examDeadline = Date.now() + theme.minutes * 60000;
   function tick() {
     var seconds = Math.max(0,Math.ceil((examDeadline-Date.now())/1000));
@@ -133,6 +151,7 @@ function startExamTheme() {
     if (!seconds && !examSubmitted) endExam();
   }
   tick(); examTimer = setInterval(tick,1000);
+  setSession(true);
   window.scrollTo(0,0);
 }
 
@@ -149,11 +168,12 @@ function shuffle(array) {
 function chooseExerciseRange() {
   window.scrollTo(0,0);
   if (!quiz.length) { alert("Les questions ne sont pas encore chargées."); return; }
+  setNav("qcm");
   hideAll();
   document.getElementById("exerciseRangePage").classList.remove("hidden");
 
   var markedRow = document.getElementById("exerciseMarkedRow");
-  var markedCount = markedQuestions.length;
+  var markedCount = ownMarked().length;
   markedRow.innerHTML = "";
   var markedBtn = document.createElement("button");
   markedBtn.className = "exercise-marked-btn";
@@ -293,6 +313,7 @@ function syllabusButton(label, action, className) {
 function showSyllabus() {
   window.scrollTo(0,0);
   hideAll();
+  setNav("syllabus");
   document.getElementById("syllabusPage").classList.remove("hidden");
   if (syllabusChapters) { renderSyllabusPlan(); return; }
   var container = document.getElementById("syllabusContent");
@@ -557,16 +578,18 @@ function startExercise(questions, resultKey) {
   score = 0;
   document.getElementById("score").classList.add("hidden");
   document.getElementById("feedback").classList.add("hidden");
+  setSession(true);
   showQuestion();
 }
 
 function showMarkedQuestions() {
-  shuffledQuiz = markedQuestions;
+  shuffledQuiz = ownMarked();
   mode = 'flagged';
   currentQuestion = 0;
-  numQuestions = markedQuestions.length;
+  numQuestions = shuffledQuiz.length;
   hideAll();
   document.getElementById("game").classList.remove("hidden");
+  setSession(true);
   showQuestion();
 }
 
@@ -689,11 +712,17 @@ function showQuestion() {
   questionDiv.appendChild(answersDiv);
 
   if (mode === 'exercise' || mode === 'flagged') {
+    const counter = document.createElement("p");
+    counter.className = "q-counter";
+    counter.textContent = "Question " + (currentQuestion + 1) + " / " + numQuestions + (q.correct.length > 1 ? " · plusieurs réponses possibles" : "");
+    questionDiv.prepend(counter);
     const submitButton = document.createElement("button");
     submitButton.textContent = "Soumettre";
+    submitButton.className = "primary";
 
     const nextButton = document.createElement("button");
     nextButton.textContent = "Suivant";
+    nextButton.className = "primary";
     nextButton.style.display = "none";
     nextButton.onclick = nextQuestion;
 
@@ -865,6 +894,7 @@ function endExam() {
     document.getElementById("questions").appendChild(recap);
     examHistory.push({date:new Date().toISOString(),themes:examThemeResults.slice(),passed:passed});
     localStorage.setItem("examHistory",JSON.stringify(examHistory));
+    setSession(false);
     next.textContent = "Retour à l'accueil"; next.onclick = resetQuiz;
   }
   document.getElementById("game").appendChild(next);
@@ -885,6 +915,9 @@ function showFinalScore() {
 
 function resetQuiz() {
   clearExamTimer();
+  setSession(false);
+  setNav("home");
+  renderHome();
   currentQuestion = 0;
   score = 0;
   mode = '';
@@ -905,6 +938,7 @@ function resetQuiz() {
 function showHistory() {
   window.scrollTo(0,0);
   hideAll();
+  setNav("history");
   document.getElementById("historyPage").classList.remove("hidden");
   displayHistory();
 }
@@ -926,16 +960,23 @@ function displayHistory() {
 }
 
 function goBackToHome() {
+  if (mode === "exam" && !examSubmitted && !document.getElementById("game").classList.contains("hidden")) {
+    if (!confirm("Un examen est en cours. Le quitter sans le soumettre ?")) return;
+    mode = "";
+  }
   clearExamTimer();
   window.scrollTo(0,0);
-  var ids = ["game","exerciseRangePage","syllabusPage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
+  setSession(false);
+  setNav("home");
+  renderHome();
+  var ids = ["game","examIntroPage","exerciseRangePage","syllabusPage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
   ids.forEach(function(id) { document.getElementById(id).classList.add("hidden"); });
   document.querySelector(".quiz-container").classList.remove("hidden");
   document.getElementById("footer").style.display = "block";
 }
 
 function hideAll() {
-  var ids = ["game","exerciseRangePage","syllabusPage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
+  var ids = ["game","examIntroPage","exerciseRangePage","syllabusPage","historyPage","flashcardsPage","flashcardDeckPage","schemasPage","schemasCategoryPage","schemaDetailPage"];
   ids.forEach(function(id) { document.getElementById(id).classList.add("hidden"); });
   document.querySelector(".quiz-container").classList.add("hidden");
   document.getElementById("footer").style.display = "none";
@@ -1588,3 +1629,68 @@ function accountingLines(id){
  const lesson=accountingLessons[id];
  return lesson?[lesson[0],...lesson[1].split("\n").map(line=>line.replace(/[|#@!]/g," ").trim()),...lesson[2].map(t=>t[0])]:[];
 }
+
+
+// --- INTERFACE (Study Lab) ---
+// Quiz-TA et cafetier-suisse partagent l'origine olliris.github.io (mêmes clés examHistory / markedQuestions).
+// Le tableau de bord n'utilise que les entrées propres au cafetier, sans rien effacer.
+function ownExams() { return examHistory.filter(function(x) { return x && typeof x === "object" && Array.isArray(x.themes); }); }
+function ownMarked() { if (!quiz.length) return markedQuestions; var mine = new Set(quiz.map(function(q) { return q.question; })); return markedQuestions.filter(function(m) { return mine.has(m.question); }); }
+
+function setNav(name) {
+  document.querySelectorAll("[data-nav]").forEach(function(b) {
+    var on = b.getAttribute("data-nav") === name;
+    b.classList.toggle("active", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+}
+function setSession(on) { document.body.classList.toggle("in-session", !!on); }
+function toggleTheme() {
+  var r = document.documentElement;
+  var cur = r.getAttribute("data-theme") || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  var next = cur === "dark" ? "light" : "dark";
+  r.setAttribute("data-theme", next);
+  try { localStorage.setItem("study-lab-theme", next); } catch (e) {}
+}
+
+function renderHome() {
+  var el = document.getElementById("homeDash");
+  if (!el) return;
+  var keys = Object.keys(localStorage).filter(function(k) { return k.indexOf("study:") === 0; });
+  var done = keys.filter(function(k) { return localStorage.getItem(k) === "done"; }).length;
+  var review = keys.filter(function(k) { return localStorage.getItem(k) === "review"; }).length;
+  var stats = quiz.length ? getQuestionStats(quiz) : { answered: 0, correct: 0 };
+  var exams = ownExams(), last = exams[exams.length - 1], marked = ownMarked();
+  var lastPage = localStorage.getItem("syllabusLastPage");
+  var pct = function(n, d) { return d ? Math.round(100 * n / d) : 0; };
+  var h = "";
+  h += "<section class='launch'><div><span class='kicker'>" + (lastPage ? "Reprendre où tu t'es arrêté" : "Commencer par la théorie") + "</span><small>Syllabus · fiches de synthèse</small><h2>" + (lastPage ? "Fiche " + lastPage : "Thème 1 · Cadre légal genevois") + "</h2><button class='go' onclick='resumeSyllabus()'>" + (lastPage ? "Reprendre la fiche" : "Ouvrir le syllabus") + " &nbsp;→</button></div></section>";
+  h += "<div class='kpis'>";
+  h += "<div class='kpi'><span>Fiches maîtrisées</span><strong>" + done + "</strong><small>" + review + " à revoir</small></div>";
+  h += "<div class='kpi'><span>Questions répondues</span><strong>" + stats.answered + " <em>/ " + (quiz.length || "…") + "</em></strong><div class='bar'><span style='width:" + pct(stats.answered, quiz.length) + "%'></span></div></div>";
+  h += "<div class='kpi'><span>Réussite aux QCM</span><strong>" + (stats.answered ? pct(stats.correct, stats.answered) + " %" : "—") + "</strong><small>" + stats.correct + " justes sur " + stats.answered + "</small></div>";
+  h += "<div class='kpi'><span>Questions marquées</span><strong>" + marked.length + "</strong><small>à retravailler</small></div>";
+  h += "</div><div class='cols'>";
+  h += "<section class='panel'><h2>S'entraîner</h2><p class='muted'>QCM par thème ou par module, avec explication après chaque réponse.</p><div class='actions'><button class='primary' onclick='chooseExerciseRange()'>Choisir des QCM</button>" + (marked.length ? "<button onclick='showMarkedQuestions()'>⚑ Retravailler " + marked.length + "</button>" : "") + "</div></section>";
+  h += "<section class='panel'><h2>Dernier examen blanc</h2>";
+  if (last) {
+    h += "<p><span class='chip " + (last.passed ? "ok" : "ko") + "'>" + (last.passed ? "Réussi" : "Non réussi") + "</span></p><div class='phasebars'>";
+    last.themes.forEach(function(t) { h += "<div class='pbar'><span>Thème " + t.theme + "</span><div class='bar " + (t.grade < 4 ? "bad" : "") + "'><span style='width:" + Math.round(t.percentage) + "%'></span></div><b>" + t.grade + "/6</b></div>"; });
+    h += "</div>";
+  } else h += "<p class='muted'>Aucun examen blanc terminé. Cinq thèmes, chacun noté sur 6 : il faut au moins 4 partout.</p>";
+  h += "<div class='actions'><button class='primary' onclick='showExamIntro()'>Préparer l'examen</button><button onclick='showHistory()'>Historique</button></div></section></div>";
+  el.innerHTML = h;
+}
+
+function resumeSyllabus() {
+  var id = localStorage.getItem("syllabusLastPage");
+  showSyllabus();
+  if (!id) return;
+  var tries = 0;
+  (function wait() {
+    if (syllabusPages.length) { var i = syllabusPages.findIndex(function(p) { return p.module.id === id; }); if (i >= 0) openSyllabusPage(i); return; }
+    if (++tries < 50) setTimeout(wait, 100);
+  })();
+}
+
+document.addEventListener("DOMContentLoaded", function() { setNav("home"); renderHome(); });

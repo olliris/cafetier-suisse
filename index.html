@@ -2,28 +2,47 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Préparation Cafetier</title>
-  <link rel="stylesheet" href="style.css?v=20261214-compta">
+  <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F161D" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%238A4B12'/%3E%3Cpath d='M5 9h11v4a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5z' fill='white'/%3E%3C/svg%3E">
+  <script>try{var t=localStorage.getItem("study-lab-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+  <link rel="stylesheet" href="style.css?v=cafe-ui1">
 </head>
 <body>
+<a class="skip" href="#main">Aller au contenu</a>
+<div class="shell">
+  <aside class="sidebar" aria-label="Navigation">
+    <a class="brandbar" href="./"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/></svg></span><span><b>Study Lab</b><small>Cafetier · Genève</small></span></a>
+    <nav aria-label="Navigation principale" class="nav" id="nav"><button data-nav="home" onclick="goBackToHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg><span>Tableau de bord</span></button><button data-nav="syllabus" onclick="showSyllabus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2"/><path d="M8 7h6"/></svg><span>Syllabus</span></button><button data-nav="qcm" onclick="chooseExerciseRange()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>QCM</span></button><button data-nav="exam" onclick="showExamIntro()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span>Examen blanc</span></button><button data-nav="history" onclick="showHistory()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Historique</span></button></nav>
+    <div class="sidefoot"><button type="button" class="themebtn" onclick="toggleTheme()">Mode clair / sombre</button></div>
+  </aside>
+  <div class="content">
+    <header class="mtop"><a class="brandbar" href="./"><span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/></svg></span><span><b>Study Lab</b><small>Cafetier · Genève</small></span></a><button type="button" class="iconbtn" onclick="toggleTheme()" aria-label="Basculer mode clair ou sombre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></header>
+    <main id="main" tabindex="-1">
   <div class="quiz-container">
-    <h1>Préparation Cafetier</h1>
-    <p>Choisir un mode de jeu</p>
-    <button onclick="showSyllabus()">Syllabus</button>
-    <button onclick="chooseExerciseRange()">QCM</button>
-    <button onclick="startExam()">Examen</button>
-    <button onclick="showHistory()">Historique</button>
+    <p class="eyebrow">Préparation à l'examen</p>
+    <h1>Cafetier</h1>
+    <div id="homeDash"></div>
+  </div>
+
+  <div id="examIntroPage" class="hidden">
+    <div class="eyebrow">Examen blanc</div>
+    <h1>Examen par thèmes</h1>
+    <div id="examIntroContent"></div>
   </div>
 
   <div id="game" class="hidden">
     <div id="questions"></div>
     <p id="feedback" class="feedback-text hidden"></p>
     <p id="score" class="hidden"></p>
-    <button id="endButton" class="hidden" onclick="endExam()">Soumettre</button>
+    <button id="endButton" class="hidden primary" onclick="endExam()">Soumettre</button>
   </div>
 
   <div id="exerciseRangePage" class="hidden">
+    <div class="eyebrow">Entraînement</div>
     <h2>QCM</h2>
     <div id="exerciseMarkedRow"></div>
     <div id="exerciseRangeOptions"></div>
@@ -31,16 +50,18 @@
   </div>
 
   <div id="syllabusPage" class="hidden">
+    <div class="eyebrow">Théorie</div>
     <h2>Syllabus</h2>
     <div id="syllabusContent"></div>
     <button onclick="goBackToHome()">Retour à l'accueil</button>
   </div>
 
   <div id="historyPage" class="hidden">
+    <div class="eyebrow">Progression</div>
     <h2>Historique des examens</h2>
     <div id="historyContent"></div>
-    <button id="resetCacheButton" onclick="resetCache()">Réinitialiser le cache</button>
-    <button onclick="goBackToHome()">Retour</button>
+    <div class="actions"><button id="resetCacheButton" onclick="resetCache()">Réinitialiser le cache</button>
+    <button onclick="goBackToHome()">Retour</button></div>
   </div>
 
   <div id="flashcardsPage" class="hidden">
@@ -71,11 +92,14 @@
     <button onclick="backToSchemasGrid()">Retour</button>
   </div>
 
+    </main>
   <footer id="footer">
     Créé par Olivier Van Isacker<br>
     erreurs: quiz-ta@cern.ch
   </footer>
-
-  <script src="script.js?v=20261214-compta"></script>
+  </div>
+</div>
+<nav class="tabbar" aria-label="Navigation mobile"><div id="tabbar"><button data-nav="home" onclick="goBackToHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z"/></svg><span>Accueil</span></button><button data-nav="syllabus" onclick="showSyllabus()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2"/><path d="M8 7h6"/></svg><span>Syllabus</span></button><button data-nav="qcm" onclick="chooseExerciseRange()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>QCM</span></button><button data-nav="exam" onclick="showExamIntro()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg><span>Examen</span></button><button data-nav="history" onclick="showHistory()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg><span>Historique</span></button></div></nav>
+  <script src="script.js?v=cafe-ui1"></script>
 </body>
 </html>
